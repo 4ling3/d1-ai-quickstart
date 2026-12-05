@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>D1 · 最小 AI 问答页</title>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 640px; margin: 48px auto; padding: 0 16px; }
+    h1 { font-size: 20px; font-weight: 500; }
+    textarea { width: 100%; box-sizing: border-box; padding: 10px; font-size: 14px; }
+    button { margin-top: 12px; padding: 8px 18px; font-size: 14px; cursor: pointer; }
+    pre { white-space: pre-wrap; line-height: 1.6; padding: 12px; border: 1px solid #ddd; border-radius: 8px; min-height: 80px; }
+    .hint { color: #666; font-size: 13px; }
+  </style>
+</head>
+<body>
+  <h1>D1 · 最小 AI 问答页</h1>
+  <p class="hint">输入框 → 本地代理 /api/chat → DeepSeek → 回答。页面里没有任何 Key。</p>
+
+  <!-- 1) 用户输入框：用 textarea 方便换行提问 -->
+  <textarea id="question" rows="3" placeholder="例如：用一句话解释什么是 API Key">用一句话解释什么是 API Key</textarea><br />
+
+  <!-- 2) 点击按钮触发 ask() -->
+  <button id="askBtn" onclick="ask()">发送</button>
+
+  <!-- 3) 结果区：用 textContent 写入，避免把模型输出当 HTML 执行 -->
+  <pre id="answer">回答会显示在这里……</pre>
+
+  <script>
+    async function ask() {
+      const question = document.getElementById('question').value.trim();
+      const answerEl = document.getElementById('answer');
+      if (!question) return;
+
+      answerEl.textContent = '请求中……';
+      try {
+        // 4) 只请求同源的本地代理，不直接请求 DeepSeek，也不携带任何密钥。
+        const res = await fetch('/api/chat', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ question }),
+        });
+
+        // 5) 非 2xx 时后端已经给了错误文本，直接展示，便于排查。
+        if (!res.ok) {
+          answerEl.textContent = '出错：' + (await res.text());
+          return;
+        }
+
+        // 6) 解析代理返回的 { answer } 并展示。
+        const data = await res.json();
+        answerEl.textContent = data.answer || '（空回答）';
+      } catch (err) {
+        // 7) 网络错误也要给用户反馈，而不是静默失败。
+        answerEl.textContent = '网络错误：' + err.message;
+      }
+    }
+  </script>
+</body>
+</html>
