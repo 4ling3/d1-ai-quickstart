@@ -24,11 +24,49 @@ set GIT="C:\Users\x\AppData\Local\Programs\WorkBuddy\versions\5.12.3\resources\v
 
 ### 一劳永逸的办法：装正式 Git（推荐，5 分钟）
 
-1. 打开 <https://git-scm.com/download/win>，下载 Windows 版安装包；
-2. 双击安装，**一路点 Next 即可**——关键是别改「Adjusting your PATH environment」那一步的默认选项（保持 `Git from the command line and also from 3rd-party software`）；
-3. 装完**关掉旧的 cmd，重新开一个**，直接敲 `git --version`，能看到版本号就成了。
+> 三档标注：**【理解】**看懂每步在改什么；**【动手】**必须亲手装一遍并验证；**【练习】**脱稿说出四个关键步骤选了什么、为什么。
 
-之后本文所有命令里的 `%GIT%` 都可以换回 `git`。正式版不依赖 WorkBuddy 的版本号，升级软件也不会失效，长期学习建议走这条。
+#### 第 0 步：下载安装包（官网 0KB 就走国内镜像）
+
+- 官网：<https://git-scm.com/download/win>，点 Windows 版自动下载 64 位安装包。
+- **国内镜像**（官网只有几 KB / 0KB 时用）：<https://npmmirror.com/mirrors/git-for-windows/>，进最新版本号目录，下载 `Git-x.xx.x-64-bit.exe`。
+- 下载完看一眼文件大小：**约 60 MB**。如果是 0 KB 或几 KB，就是没下完整，换镜像重下，别双击。
+
+#### 第 1 步：双击运行，UAC 弹窗点「是」
+
+出现安装向导后，下面每一屏都点 `Next`，**只有四处要看一眼**：
+
+| 步骤屏 | 怎么选 | 为什么 |
+| --- | --- | --- |
+| **Choosing the default editor**（选编辑器） | 下拉改成 **Use Visual Studio Code as Git's default editor** | 默认 Vim 新手进去出不来；写 commit 信息会卡住 |
+| **Adjusting the name of the initial branch**（初始分支名） | 勾 **Override the default branch name for new repositories**，框里填 `main` | 和 GitHub 默认分支一致，后面不用 `git branch -M main` |
+| **Adjusting your PATH environment**（PATH，最关键） | 保持默认中间项 **Git from the command line and also from 3rd-party software** | 这样 cmd / PowerShell / VS Code 里都能直接敲 `git`；选第一项 Only from Git Bash 就还会报「不是内部或外部命令」 |
+| **Configuring Git Credential Manager**（凭据管理） | 保持默认 **Git Credential Manager**，Next | push 时弹浏览器登录（选 **Browser / Sign in with your browser**），不要选 Device code；之后就能用浏览器登录代替手贴 token |
+
+其余屏幕一律默认 Next：
+
+- Select Components：默认即可，想省事可勾 `Add a Git Bash Profile to Windows Terminal`；
+- SSH executable：默认 `Use bundled OpenSSH`；HTTPS transport：默认 `Use the OpenSSL library`；
+- Line ending conversions：默认第一项 `Checkout Windows-style, commit Unix-style`（Windows 写 CRLF、提交转 LF，跨平台不炸）；
+- Terminal emulator：默认 `MinTTY`；Extra options / Experimental：默认，别勾实验项。
+
+最后一屏点 **Install**，等进度条走完，再点 **Finish**。
+
+#### 第 2 步：验证（必须重开终端）
+
+**关掉旧的 PowerShell / cmd，重新开一个**——PATH 是进程启动时读取的，旧窗口不知道新装的 Git。然后：
+
+```powershell
+git --version
+```
+
+看到 `git version 2.xx.x.windows.1` 就成了。
+
+#### 第 3 步：如果还报「无法识别 git」
+
+按顺序排查：① 是不是没重开终端；② 重装时 PATH 那步是不是选成了 `Only from Git Bash`；③ 重启电脑让环境变量彻底刷新；④ 临时救急继续用上面的 `%GIT%` 全路径写法。
+
+装好之后，本文所有 `%GIT%` 都可以换回 `git`。正式版不依赖 WorkBuddy 的版本号，升级软件也不会失效，长期学习建议走这条。
 
 ---
 
