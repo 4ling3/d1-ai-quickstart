@@ -1,0 +1,18 @@
+{
+  "name": "ai-learn-ts",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "L6 类型化 + L8 zod 结构化输出练习",
+  "devDependencies": {
+    "typescript": "^5.6.0"
+  },
+  "dependencies": {
+    "zod": "^4.6.7"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit --strict --target es2022 --module nodenext --moduleResolution nodenext types.ts L6-types-demo.ts L6-chat.ts L9-chat.ts",
+    "build": "tsc --strict --target es2022 --module nodenext --moduleResolution nodenext types.ts L6-chat.ts L9-chat.ts",
+    "zod": "node 11-zod-validate.mjs"
+  }
+}

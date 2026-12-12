@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>L5 · 聊天页 v0.1</title>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 640px; margin: 32px auto; padding: 0 16px; }
+    h1 { font-size: 20px; font-weight: 500; }
+    .hint { color: #666; font-size: 13px; }
+    /* 消息列表：每条一个气泡 */
+    #messages { border: 1px solid #ddd; border-radius: 8px; padding: 12px; min-height: 240px; max-height: 60vh; overflow-y: auto; }
+    .msg { margin-bottom: 12px; line-height: 1.6; white-space: pre-wrap; }
+    .msg b { display: block; font-size: 12px; color: #666; font-weight: 500; }
+    .msg.user { padding-left: 16px; border-left: 3px solid #999; }
+    .msg.assistant { padding-left: 16px; border-left: 3px solid #4472c4; }
+    .controls { margin-top: 12px; }
+    textarea { width: 100%; box-sizing: border-box; padding: 10px; font-size: 14px; }
+    button { margin-top: 8px; padding: 8px 18px; font-size: 14px; cursor: pointer; }
+    button:disabled { cursor: not-allowed; opacity: 0.6; }
+  </style>
+</head>
+<body>
+  <h1>L5 · 聊天页 v0.1</h1>
+  <p class="hint">和原来的单轮问答页不同：这里会保存历史，能连续追问。试试先问「什么是 API Key」，再追问「那它放哪里安全？」</p>
+
+  <!-- 1) 消息列表容器：每条消息由 JS 动态创建 -->
+  <div id="messages"></div>
+
+  <div class="controls">
+    <textarea id="input" rows="2" placeholder="输入消息，Ctrl+Enter 也能发送">什么是 API Key？</textarea><br />
+    <button id="sendBtn" onclick="send()">发送</button>
+    <button onclick="clearChat()">清空</button>
+  </div>
+
+  <script>
+    // 2) messages 数组是"多轮对话"的核心：每次发送都把完整历史发给后端。
+    //    后端再把它原样透传给模型，模型才知道前面聊了什么。
+    let messages = [];
+    let busy = false;
+
+    // 3) 渲染函数：把 messages 数组画成气泡列表。
+    //    关键：用 textContent 写文本，不用 innerHTML——防止模型输出里的 HTML 被当代码执行（XSS）。
+    function render() {
+      const box = document.getElementById('messages');
+      box.textContent = ''; // 先清空再重画，简单直接
+      for (const m of messages) {
+        const div = document.createElement('div');
+        div.className = 'msg ' + m.role;
+        const label = document.createElement('b');
+        label.textContent = m.role === 'user' ? '我' : 'AI';
+        const body = document.createElement('span');
+        body.textContent = m.content; // 安全写法：当纯文本，不当 HTML
+       // body.innerHTML = m.content;
+
+        div.append(label, body);
+        box.append(div);
+      }
+      box.scrollTop = box.scrollHeight; // 自动滚到底部
+    }
+
+    // 4) 发送消息：用户输入 → 存进 messages → 请求后端 → 把回答也存进去 → 重画。
+    async function send() {
+      if (busy) return; // 防止连点发多个请求
+      const input = document.getElementById('input');
+      const text = input.value.trim();
+      if (!text) return;
+
+      messages.push({ role: 'user', content: text }); // 用户这条先入历史
+      input.value = '';
+      messages.push({ role: 'assistant', content: '思考中……' }); // 占位，让用户马上看到反馈
+      render();
+
+      busy = true;
+      const btn = document.getElementById('sendBtn');
+      btn.disabled = true;
+
+      try {
+        // 5) 只请求同源的本地代理，Key 不进浏览器。
+        //    发的是整个 messages 数组——这是它和单轮页最大的区别。
+        const res = await fetch('/api/chat', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ messages: messages.slice(0, -1) }), // 去掉"思考中"占位
+        });
+
+        if (!res.ok) {
+          messages[messages.length - 1].content = '出错：' + (await res.text());
+        } else {
+          const data = await res.json();
+          messages[messages.length - 1].content = data.answer || '（空回答）';
+        }
+      } catch (err) {
+        // 6) 网络错误也给反馈，不能让页面静默卡住。
+        messages[messages.length - 1].content = '网络错误：' + err.message;
+      } finally {
+        busy = false;
+        btn.disabled = false;
+        render(); // 用真实回答替换"思考中"
+      }
+    }
+
+    // 7) 清空：只清前端数组；后端是无状态的，不存任何对话。
+    function clearChat() {
+      messages = [];
+      render();
+    }
+
+    // 8) Ctrl+Enter 发送，和按钮等价。
+    document.getElementById('input').addEventListener('keydown', (e) => {
+      if (e.ctrlKey && e.key === 'Enter') send();
+    });
+
+    render(); // 首次渲染空列表
+  </script>
+</body>
+</html>
